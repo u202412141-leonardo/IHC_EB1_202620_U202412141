@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ViajaSur - Aplicativo Móvil de Transporte</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-frame" id="appFrame">
+    <!-- BARRA DE ESTADO MÓVIL -->
+    <div class="status-bar">
+      <span>ViajaSur 4G</span>
+      <span id="clock">10:30 AM</span>
+      <span>100% 🔋</span>
+    </div>
+
+    <!-- HEADER SUPERIOR -->
+    <header class="app-header" id="appHeader" style="display: none;">
+      <div class="header-top">
+        <div>
+          <h1 class="brand-title">Viaja<span>Sur</span></h1>
+          <p class="segment-badge" id="headerSegmentBadge">Pasajero Frecuente</p>
+        </div>
+        <button class="notif-btn" onclick="navigateTo('notificaciones')" aria-label="Ver notificaciones">
+          🔔 <span class="badge-dot" id="notifCount">2</span>
+        </button>
+      </div>
+
+      <!-- STEPPER: Visibilidad del estado del sistema -->
+      <div class="stepper" id="flowStepper">
+        <div class="step active" data-step="inicio">1. Inicio</div>
+        <div class="step" data-step="busqueda">2. Ruta</div>
+        <div class="step" data-step="compra">3. Asiento</div>
+        <div class="step" data-step="verificacion">4. Pago</div>
+        <div class="step" data-step="comprobante">5. Ticket</div>
+      </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL DE VISTAS -->
+    <main class="app-content" id="appContent">
+
+      <!-- 1. INICIO DE SESIÓN -->
+      <section class="screen active" id="screen-login">
+        <div class="login-hero">
+          <div class="logo-circle">🚌</div>
+          <h2>Bienvenido a Viaja<span>Sur</span></h2>
+          <p>Tu compañero de ruta desde la planificación hasta tu destino.</p>
+        </div>
+
+        <div class="card">
+          <label class="input-label">Selecciona tu perfil de viajero:</label>
+          <div class="segment-selector">
+            <button type="button" class="seg-option active" onclick="selectSegment('frecuente', this)">
+              <strong>⭐ Pasajero Frecuente</strong>
+              <small>Promociones exclusivas y acumulación de puntos</small>
+            </button>
+            <button type="button" class="seg-option" onclick="selectSegment('universitario', this)">
+              <strong>🎓 Pasajero Universitario</strong>
+              <small>Tarifa medio pasaje con carné físico y digital</small>
+            </button>
+            <button type="button" class="seg-option" onclick="selectSegment('comerciante', this)">
+              <strong>📦 Pasajero Comerciante</strong>
+              <small>Control de peso máximo en bodega y precio promedio</small>
+            </button>
+          </div>
+
+          <div class="form-group">
+            <label for="loginDni">DNI / Documento de Identidad</label>
+            <input type="text" id="loginDni" value="72849103" maxlength="8" placeholder="8 dígitos" />
+          </div>
+
+          <button class="btn-primary" onclick="login()">Ingresar a ViajaSur</button>
+        </div>
+      </section>
+
+      <!-- 2. INICIO (HOME) -->
+      <section class="screen" id="screen-inicio">
+        <div class="welcome-banner">
+          <h2 id="welcomeUser">Hola, Carlos</h2>
+          <p id="welcomeSubtext">Tienes 450 puntos listos para canjear en tu próximo viaje.</p>
+        </div>
+
+        <!-- Reconocer antes que recordar: Rutas habituales -->
+        <h3 class="section-title">Tus rutas habituales (1 toque)</h3>
+        <div class="quick-routes">
+          <div class="route-chip" onclick="quickSearch('Arequipa', 'Cusco')">
+            <span>📍 Arequipa ➔ Cusco</span>
+            <span class="tag-green">Frecuente</span>
+          </div>
+          <div class="route-chip" onclick="quickSearch('Lima', 'Ica')">
+            <span>📍 Lima ➔ Ica</span>
+            <span class="tag-blue">Directo</span>
+          </div>
+        </div>
+
+        <!-- Formulario de búsqueda rápida -->
+        <div class="card">
+          <h3 class="section-title">Planifica tu viaje</h3>
+          <div class="form-group">
+            <label for="originSelect">Origen</label>
+            <select id="originSelect">
+              <option value="Arequipa">Arequipa - Terminal Terrestre</option>
+              <option value="Lima">Lima - Terminal Plaza Norte</option>
+              <option value="Cusco">Cusco - Terminal Wanchaq</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="destSelect">Destino</label>
+            <select id="destSelect">
+              <option value="Cusco">Cusco - Terminal Wanchaq</option>
+              <option value="Puno">Puno - Terminal Zonal</option>
+              <option value="Ica">Ica - Terminal Central</option>
+              <option value="Tacna">Tacna - Terminal Manuel A. Odría</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="travelDate">Fecha de salida</label>
+            <input type="date" id="travelDate" />
+          </div>
+          <button class="btn-primary" onclick="goToSearch()">Buscar Viajes Disponibles</button>
+        </div>
+      </section>
+
+      <!-- 3. BÚSQUEDA (ADAPTADA AL SEGMENTO) -->
+      <section class="screen" id="screen-busqueda">
+        <div class="search-summary-bar">
+          <span id="searchRouteTitle">Arequipa ➔ Cusco</span>
+          <button class="btn-link" onclick="navigateTo('inicio')">Cambiar</button>
+        </div>
+
+        <!-- Panel dinámico según segmento -->
+        <div id="segmentFilterBox" class="segment-panel"></div>
+
+        <!-- Resultados filtrados -->
+        <div id="tripsList" class="trips-container"></div>
+      </section>
+
+      <!-- 4. COMPRA Y SELECCIÓN DE ASIENTO -->
+      <section class="screen" id="screen-compra">
+        <h3 class="section-title">Selecciona tu asiento</h3>
+        <div class="card" id="selectedTripSummary"></div>
+
+        <!-- Mapa visual de asientos (Restricciones claras: ocupado vs libre) -->
+        <div class="card">
+          <div class="seat-legend">
+            <span><i class="dot free"></i> Libre</span>
+            <span><i class="dot selected"></i> Elegido</span>
+            <span><i class="dot occupied"></i> Ocupado</span>
+          </div>
+          <div class="bus-grid" id="busSeatsGrid"></div>
+          <p class="helper-text" id="seatFeedback">Selecciona un asiento disponible para continuar.</p>
+        </div>
+
+        <!-- Validación extra para Universitario -->
+        <div class="card" id="uniVerificationBox" style="display: none;">
+          <h4 class="uni-title">🎓 Validación de Carné Universitario</h4>
+          <p class="small-note">Requisito obligatorio para tarifa promocional (deberás presentar el carné físico al abordar):</p>
+          <div class="form-group">
+            <label for="uniCodeInput">Código de Carné Universitario (SUNEDU)</label>
+            <input type="text" id="uniCodeInput" placeholder="Ej. 202410894" oninput="validatePurchaseReady()" />
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="uniPhysicalCheck" onchange="validatePurchaseReady()" />
+            <span>Confirmo que portaré mi carné físico vigente al abordar.</span>
+          </label>
+        </div>
+
+        <button class="btn-primary" id="btnContinueBuy" disabled onclick="goToVerification()">
+          Continuar a Verificación
+        </button>
+      </section>
+
+      <!-- 5. VERIFICACIÓN DE DATOS Y PAGO -->
+      <section class="screen" id="screen-verificacion">
+        <h3 class="section-title">Verificación antes de pagar</h3>
+        <div class="card" id="verificationDetails"></div>
+
+        <div class="card">
+          <h4 class="section-title">Método de Pago Seguro</h4>
+          <div class="payment-methods">
+            <label class="pay-option">
+              <input type="radio" name="payMethod" value="Yape / Plin" checked />
+              <span>📱 Yape / Plin Instantáneo</span>
+            </label>
+            <label class="pay-option">
+              <input type="radio" name="payMethod" value="Tarjeta Débito/Crédito" />
+              <span>💳 Tarjeta Débito / Crédito</span>
+            </label>
+          </div>
+          <p class="error-msg" id="verifyError" style="display:none;"></p>
+          <button class="btn-accent" onclick="confirmPurchase()">Confirmar y Pagar Ahora</button>
+        </div>
+      </section>
+
+      <!-- 6. CONFIRMACIÓN DE COMPRA -->
+      <section class="screen" id="screen-confirmacion">
+        <div class="confirm-box">
+          <div class="check-circle">✓</div>
+          <h2>¡Viaje Confirmado!</h2>
+          <p>Tu asiento ha sido reservado con éxito en ViajaSur.</p>
+          <div class="confirm-code" id="bookingCode">VS-84920</div>
+          <p class="small-note">Hemos enviado una notificación con tu puerta de embarque.</p>
+          <button class="btn-primary" onclick="navigateTo('comprobante')">Ver Comprobante Digital</button>
+        </div>
+      </section>
+
+      <!-- 7. COMPROBANTE DIGITAL -->
+      <section class="screen" id="screen-comprobante">
+        <h3 class="section-title">Comprobante de Embarque</h3>
+        <div class="ticket-card" id="digitalTicket"></div>
+        <button class="btn-outline" onclick="window.print()">🖨️ Descargar / Imprimir Ticket</button>
+        <button class="btn-primary" style="margin-top: 10px;" onclick="navigateTo('inicio')">Volver al Inicio</button>
+      </section>
+
+      <!-- 8. NOTIFICACIONES EN RUTA -->
+      <section class="screen" id="screen-notificaciones">
+        <h3 class="section-title">Acompañamiento en Ruta</h3>
+        <div id="notificationsList"></div>
+      </section>
+
+      <!-- 9. PERFIL Y DISEÑO INCLUSIVO -->
+      <section class="screen" id="screen-perfil">
+        <h3 class="section-title">Mi Perfil y Accesibilidad</h3>
+        <div class="card">
+          <p><strong>Pasajero:</strong> Carlos Mendoza</p>
+          <p><strong>DNI:</strong> <span id="profileDni">72849103</span></p>
+          <p><strong>Categoría activa:</strong> <span id="profileSegment" class="tag-green">Frecuente</span></p>
+        </div>
+
+        <div class="card">
+          <h4 class="section-title">Cambiar Segmento de Viaje</h4>
+          <select id="profileSegmentSwitch" onchange="switchSegmentFromProfile(this.value)">
+            <option value="frecuente">Pasajero Frecuente</option>
+            <option value="universitario">Pasajero Universitario</option>
+            <option value="comerciante">Pasajero Comerciante</option>
+          </select>
+        </div>
+
+        <!-- Diseño Inclusivo: Bajo esfuerzo físico / Información perceptible -->
+        <div class="card">
+          <h4 class="section-title">Accesibilidad (Diseño Inclusivo)</h4>
+          <label class="checkbox-row">
+            <input type="checkbox" id="toggleLargeText" onchange="toggleAccessibility()" />
+            <span>Texto Grande (Lectura fácil)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="toggleHighContrast" onchange="toggleAccessibility()" />
+            <span>Alto Contraste Visual</span>
+          </label>
+        </div>
+
+        <button class="btn-outline" onclick="logout()">Cerrar Sesión</button>
+      </section>
+
+    </main>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR (Bajo esfuerzo físico: zona pulgar) -->
+    <nav class="bottom-nav" id="bottomNav" style="display: none;">
+      <button class="nav-item active" data-target="inicio" onclick="navigateTo('inicio')">
+        <span>🏠</span>
+        <small>Inicio</small>
+      </button>
+      <button class="nav-item" data-target="busqueda" onclick="navigateTo('busqueda')">
+        <span>🔍</span>
+        <small>Buscar</small>
+      </button>
+      <button class="nav-item" data-target="comprobante" onclick="navigateTo('comprobante')">
+        <span>🎟️</span>
+        <small>Ticket</small>
+      </button>
+      <button class="nav-item" data-target="perfil" onclick="navigateTo('perfil')">
+        <span>👤</span>
+        <small>Perfil</small>
+      </button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
